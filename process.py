@@ -70,18 +70,38 @@ def rotate_file(file_name, ext, depth=10):
 
         os.rename(file_name, current)
 
+def app_data_dir(app_name):
+    home_dir = os.path.expanduser("~")
+
+    default_dir = ""
+    base_dir = ""
+    
+    if sys.platform == "win32":
+        # Windows
+        default_dir = os.path.join(home_dir, "AppData", "Local")
+        base_dir = os.getenv("LOCALAPPDATA") or default_win_dir
+    elif sys.platform == "darwin":
+        # macOS
+        base_dir = os.path.join(home_dir, "Library", "Application Support")
+    else:
+        # POSIX
+        default_dir = os.path.join(home_dir, ".local", "share")
+        base_dir = os.getenv("XDG_DATA_HOME") or default_unix_dir
+
+    return os.path.join(base_dir or default_dir or home_dir, app_name)
+
 def set_logger(log):
     logger = logging.getLogger()
     logger.setLevel(logging.INFO)
     logger.handlers = []
-    formatter = logging.Formatter('%(asctime)s - %(message)s', datefmt='%Y-%m-%d %H:%M:%S')
+    formatter = logging.Formatter("%(asctime)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
 
-    file_formatter = logging.Formatter('%(asctime)s [%(levelname)s] %(message)s', datefmt='%Y-%m-%d %H:%M:%S')
-    file_handler = logging.FileHandler(log, mode='a', encoding='utf-8')
+    file_formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+    file_handler = logging.FileHandler(log, mode="a", encoding="utf-8")
     file_handler.setFormatter(file_formatter)
     logger.addHandler(file_handler)
 
-    console_formatter = logging.Formatter('%(message)s')
+    console_formatter = logging.Formatter("%(message)s")
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(console_formatter)
     logger.addHandler(console_handler)
@@ -278,17 +298,17 @@ def main():
     args = parser.parse_args()
 
     program_dir = os.path.dirname(os.path.abspath(sys.argv[0]))
-
+    data_dir = app_data_dir("librusec")
     work_dir = args.work_dir or input("Введите путь к рабочему каталогу: ").strip().strip('"')
     archive_dir = args.archive_dir or input("Введите путь к каталогу с архивами: ").strip().strip('"')
     authors_path = args.authors_path or os.path.join(work_dir, "authors.json")
     catalog_path = args.catalog_path or os.path.join(work_dir, "catalog.json")
-    history_path = os.path.join(program_dir, "history.json")
+    history_path = os.path.join(data_dir, "history.json")
     genres_path = os.path.join(program_dir, "genres.json")
     exclusions_path = os.path.join(program_dir, "exclusions.txt")
     index_path = os.path.join(work_dir, "index.html")
     favicon_path = os.path.join(work_dir, "favicon.svg")
-    log = args.log or os.path.join(program_dir, "process.log")
+    log = args.log or os.path.join(data_dir, "process.log")
     delete_before = args.delete_before.lower()
     clean_empty = args.clean_empty
     ignore_history = args.ignore_history
@@ -299,8 +319,8 @@ def main():
     test_mode = args.test_mode
     use_gzip = args.use_gzip
 
-    if not os.path.exists(work_dir):
-        os.makedirs(work_dir)
+    os.makedirs(work_dir, exist_ok=True)
+    os.makedirs(data_dir, exist_ok=True)
 
     set_logger(log)
 
