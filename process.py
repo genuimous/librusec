@@ -22,7 +22,7 @@ def format_iso_date_string(text):
 
 def load_dictionary(dictionary, file_name, streamable=False):
     if streamable:
-        with open(file_name, 'r', encoding='utf-8') as dictionary_file:
+        with open(file_name, "r", encoding="utf-8") as dictionary_file:
             for line in dictionary_file:
                 text = line.strip()
                 if text:
@@ -40,13 +40,13 @@ def append_dictionary(dictionary, key, value, file_name=None):
     if not(key is None or key == ""):
         dictionary[key.lower()] = value
         if file_name:
-            with open(file_name, 'a', encoding='utf-8') as dictionary_file:
-                dictionary_file.write(json.dumps({key: value}, ensure_ascii=False) + '\n')
+            with open(file_name, "a", encoding="utf-8") as dictionary_file:
+                dictionary_file.write(json.dumps({key: value}, ensure_ascii=False) + "\n")
 
 def gzip_file(file_name):
-    with open(file_name, 'rb') as source:
-        with open(f"{file_name}.gz", 'wb') as compressed:
-            with gzip.GzipFile(fileobj=compressed, mode='wb', compresslevel=9, mtime=0) as target:
+    with open(file_name, "rb") as source:
+        with open(f"{file_name}.gz", "wb") as compressed:
+            with gzip.GzipFile(fileobj=compressed, mode="wb", compresslevel=9, mtime=0) as target:
                 shutil.copyfileobj(source, target)
 
 def rotate_file(file_name, ext, depth=10):
@@ -181,7 +181,7 @@ def get_book(file_name, format_ext):
         uid = os.path.splitext(uid)[0]
     return uid
 
-def get_book_info(zip, file_name):
+def get_book_info(zip, file_name, block_size=16384):
     search_flags = re.DOTALL | re.IGNORECASE
 
     encoding = ""
@@ -196,7 +196,7 @@ def get_book_info(zip, file_name):
     try:
         with zip.open(file_name) as book_file:
             # читаем начало файла
-            data = book_file.read(16384)
+            data = book_file.read(block_size)
 
         # декодирование
         encoding_match = re.search(rb"encoding\s*=\s*[\"\'](.*?)[\"\']", data, re.IGNORECASE)
@@ -386,7 +386,7 @@ def main():
     langs = set()
     if settings["lang_list"]:
         try:
-            for item in settings["lang_list"].split(','):
+            for item in settings["lang_list"].split(","):
                 lang = item.lower().strip()
                 if lang:
                     langs.add(lang)
@@ -470,7 +470,7 @@ def main():
     book_file_names = set()
     if os.path.exists(catalog_path):
         try:
-            with open(catalog_path, 'r', encoding='utf-8') as catalog:
+            with open(catalog_path, "r", encoding="utf-8") as catalog:
                 for line in catalog:
                     data = json.loads(line)
                     for file_name in data:
@@ -485,7 +485,7 @@ def main():
     # исключения
     if os.path.exists(exclusions_path):
         try:
-            with open(exclusions_path, 'r') as exclusions_file:
+            with open(exclusions_path, "r") as exclusions_file:
                 exclusions = {line.strip() for line in exclusions_file if line.strip()}
             logging.info(f"Исключенных книг: {len(exclusions)}")
         except Exception as e:
@@ -511,7 +511,7 @@ def main():
         # получение остатка книг, которых нет в источнике
         obsolete_books = set(books)
         for zip_file_path in zip_list:
-            with zipfile.ZipFile(zip_file_path, 'r') as zip:
+            with zipfile.ZipFile(zip_file_path, "r") as zip:
                 for file_name in (name for name in zip.namelist() if name.lower().endswith((format_ext, archive_ext))):
                     obsolete_books.discard(get_book(file_name, format_ext))
 
@@ -534,7 +534,7 @@ def main():
                 obsolete_book_file_count = 0
                 obsolete_metadata_file_count = 0
                 try:
-                    with open(backup_catalog_path, 'r', encoding='utf-8') as catalog:
+                    with open(backup_catalog_path, "r", encoding="utf-8") as catalog:
                         for line in catalog:
                             data = json.loads(line)
                             for file_name in data:
@@ -576,11 +576,11 @@ def main():
                                         del books[book]
                                         book_file_names.discard(file_name)
                                     except Exception as e:
-                                        with open(catalog_path, 'a', encoding='utf-8') as catalog:
+                                        with open(catalog_path, "a", encoding="utf-8") as catalog:
                                             catalog.write(line)
                                         logging.error(f"Не удалось выполнить удаление книги \"{book}\": {e}")
                                 else:
-                                    with open(catalog_path, 'a', encoding='utf-8') as catalog:
+                                    with open(catalog_path, "a", encoding="utf-8") as catalog:
                                         catalog.write(line)
 
                     logging.info(f"Очищено файлов книг: {obsolete_book_file_count}")
@@ -640,7 +640,7 @@ def main():
             file_count = 0
             new_file_count = 0
 
-            with zipfile.ZipFile(zip_file_path, 'r') as zip:
+            with zipfile.ZipFile(zip_file_path, "r") as zip:
                 file_list = zip.namelist()
                 archive_capacity = len(file_list)
                 logging.info(f"Количество файлов в архиве: {archive_capacity}")
@@ -742,7 +742,7 @@ def main():
                                     case "guid":
                                         author_uid = uuid.uuid4().hex
                                     case "hash":
-                                        author_uid = hashlib.md5(author.lower().encode('utf-8')).hexdigest()
+                                        author_uid = hashlib.md5(author.lower().encode("utf-8")).hexdigest()
 
                                 # добавить в базу
                                 if author_uid:
@@ -808,22 +808,22 @@ def main():
                                             data = archived_data.read()
                                             match compresstype:
                                                 case "":
-                                                    with open(book_path, 'wb') as target:
+                                                    with open(book_path, "wb") as target:
                                                         target.write(data)
                                                 case "zip":
-                                                    with zipfile.ZipFile(book_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=compresslevel) as target:
+                                                    with zipfile.ZipFile(book_path, "w", zipfile.ZIP_DEFLATED, compresslevel=compresslevel) as target:
                                                         target.writestr(os.path.basename(current_file_name), data)
                                                 case "gzip":
-                                                    with gzip.open(book_path, 'wb', compresslevel=compresslevel) as target:
+                                                    with gzip.open(book_path, "wb", compresslevel=compresslevel) as target:
                                                         target.write(data)
                                                 case "bzip2":
-                                                    with bz2.open(book_path, 'wb', compresslevel=compresslevel) as target:
+                                                    with bz2.open(book_path, "wb", compresslevel=compresslevel) as target:
                                                         target.write(data)
                                                 case "lzma":
-                                                    with lzma.open(book_path, 'wb', preset=compresslevel) as target:
+                                                    with lzma.open(book_path, "wb", preset=compresslevel) as target:
                                                         target.write(data)
                                                 case "7z":
-                                                    with py7zr.SevenZipFile(book_path, 'w') as target:
+                                                    with py7zr.SevenZipFile(book_path, "w") as target:
                                                         target.writestr(data, os.path.basename(current_file_name))
                                 else:
                                     file_state = "уже есть"
@@ -831,7 +831,7 @@ def main():
                                 # сохраняем данные о книге
                                 if not test_mode and store_metadata and not os.path.exists(metadata_path):
                                     os.makedirs(os.path.dirname(metadata_path), exist_ok=True)
-                                    with open(metadata_path, 'w', encoding='utf-8') as metadata_file:
+                                    with open(metadata_path, "w", encoding="utf-8") as metadata_file:
                                         json.dump(
                                             {
                                                 "encoding": encoding,
@@ -851,7 +851,7 @@ def main():
                                 # добавляем книгу в каталог
                                 if book_file_name not in book_file_names and os.path.exists(book_path):
                                     book_file_names.add(book_file_name)
-                                    with open(catalog_path, 'a', encoding='utf-8') as catalog:
+                                    with open(catalog_path, "a", encoding="utf-8") as catalog:
                                         catalog.write(
                                             json.dumps(
                                                 {book_file_name: [author_uid, create_index(author, title), os.path.getsize(book_path)]},
