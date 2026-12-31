@@ -1,4 +1,4 @@
-﻿# Librusec
+# Librusec
 Python script toolkit for sorting and parsing of librusec archives
 
 Requires Python 3.10+
